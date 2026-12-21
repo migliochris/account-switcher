@@ -1,0 +1,16 @@
+# Dati personali (account, sessioni, login di Codex): MAI nel repository
+dati/
+# Build e dipendenze
+node_modules/
+dist/
+runtime/
+# File di lavoro locali
+LEGGIMI.md
+scripts/crea-programma.py
+scripts/icona-provvisoria.py
+assets/sol/
+assets/icone/
+assets/icon-provvisoria.png
+assets/PROMPT*.md
+*.bak*
+*.log

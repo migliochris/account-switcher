@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <title>Account Switcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sfondo" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="tinta" id="tinta" aria-hidden="true"><i></i><i></i></div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+  <header class="barra">
+    <div class="marchio" title="Account Switcher"><img class="marchio-ico" src="../assets/marchio.png" alt="Account Switcher" draggable="false"></div>
+    <div class="drag"></div>
+    <button class="tb tb-camp" id="campanella" title="Notifiche"><svg viewBox="0 0 24 24"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4.6 1.8 6.2 1.8 6.2H4.7s1.8-1.6 1.8-6.2"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="camp-n" id="camp-n" hidden></i></button>
+    <button class="tb" data-win="min" title="Riduci"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button class="tb" data-win="max" title="Ingrandisci"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="tb tb-chiudi" data-win="close" title="Chiudi"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </header>
+  <div class="notif" id="notif" hidden></div>
+
+  <main class="scena">
+    <section class="servizi" id="servizi" role="tablist" aria-label="Servizi"></section>
+
+    <section class="elenco">
+      <div class="testa">
+        <h1 id="titolo"></h1>
+        <p id="sotto"></p>
+      </div>
+      <div class="codex-barra" id="codex-barra" hidden></div>
+      <div class="vista" role="group" aria-label="Vista">
+        <button data-vista="schede" title="Schede grandi"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg></button>
+        <button data-vista="compatta" title="Vista compatta"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
+      <div class="account" id="account"></div>
+      <div class="archivio" id="archivio" hidden></div>
+    </section>
+
+    <section class="live" id="live" hidden>
+      <aside class="l-lista">
+        <div class="l-testa"><div><b>Chat in diretta</b><small>Claude ↔ Codex</small></div><button class="l-leggi" id="l-leggi" hidden>Leggi tutte</button><button class="l-segui on" id="l-segui" title="Apre da sola la chat che sta lavorando"><i></i>Segui</button></div>
+        <div class="l-tot" id="l-tot"></div>
+        <div class="l-oggi" id="l-oggi"></div>
+        <div class="l-chat" id="l-chat"></div>
+        <div class="l-nota">Letto dai file di Codex sul PC · non usa utilizzo</div>
+      </aside>
+      <div class="l-vista">
+        <div class="l-top" id="l-top"></div>
+        <div class="l-msg" id="l-msg"></div>
+        <button class="l-giu" id="l-giu" hidden>↓ Nuovi messaggi</button>
+      </div>
+    </section>
+
+    <section class="galleria" id="galleria" hidden>
+      <div class="g-barra">
+        <div><b>Galleria</b><small id="g-conta"></small></div>
+        <div class="g-filtri"><button data-gfiltro="tutte" class="on">Tutte</button><button data-gfiltro="sett">7 giorni</button><button data-gfiltro="oggi">Oggi</button></div>
+      </div>
+      <div class="g-griglia" id="g-griglia"></div>
+    </section>
+
+    <footer class="piede">Ogni account ha una sessione sua in <b id="piede-dati" title="Apri la cartella"></b> · l'app non vede né salva le tue password</footer>
+  </main>
+
+  <!-- Un solo pannello alla volta: modulo account oppure conferma eliminazione. -->
+  <div class="velo" id="velo" hidden>
+    <form class="foglio" id="modulo" autocomplete="off" hidden>
+      <div class="f-testa">
+        <div class="avatar grande" id="f-avatar"></div>
+        <div>
+          <div class="f-kicker" id="f-kicker">Nuovo account</div>
+          <h2 id="f-titolo">Aggiungi un account</h2>
+        </div>
+      </div>
+      <label class="etichetta">Servizio</label>
+      <div class="segmenti" id="f-servizi"></div>
+      <div class="due">
+        <label class="campo"><span class="etichetta">Nome</span><input id="f-nome" maxlength="40" placeholder="Personale, Lavoro, Marco…"></label>
+        <label class="campo"><span class="etichetta">Nota <small>facoltativa</small></span><input id="f-nota" maxlength="60" placeholder="Es. l'email dell'account"></label>
+      </div>
+      <label class="etichetta">Fine abbonamento <small id="f-scad-info">si legge da sola dal sito; se non la trova scrivila qui</small></label>
+      <div class="scad-riga">
+        <input type="datetime-local" id="f-scad">
+        <button type="button" class="pill-scad" data-scad="30">+30 giorni</button>
+        <button type="button" class="pill-scad" data-scad="7">+7 giorni</button>
+        <button type="button" class="pill-scad" data-scad="0">Nessuna</button>
+      </div>
+      <label class="etichetta">Colore</label>
+      <div class="colori" id="f-colori"></div>
+      <label class="etichetta">Dove si apre</label>
+      <div class="modi" id="f-modi">
+        <button type="button" class="modo" data-modo="integrata"><b>Finestra sua</b><small>Leggera, una finestra per account. Email e codice, Microsoft o Apple.</small></button>
+        <button type="button" class="modo" data-modo="chrome"><b>Chrome</b><small>Un profilo di Chrome tutto suo. Serve per «Continua con Google».</small></button>
+      </div>
+      <div class="f-piede">
+        <button type="button" class="btn rosso-t" id="f-elimina" hidden>Elimina</button>
+        <button type="button" class="btn" id="f-scollega" hidden title="L'account resta, ma Codex non lo usa più finché non lo riapri">Scollega Codex</button>
+        <span class="spazio"></span>
+        <button type="button" class="btn" id="f-annulla">Annulla</button>
+        <button type="submit" class="btn nero" id="f-salva">Aggiungi</button>
+      </div>
+    </form>
+
+    <div class="foglio stretto" id="conferma" hidden>
+      <div class="f-kicker rosso" id="c-kicker">Elimina account</div>
+      <h2 id="c-titolo">Eliminare <span id="c-nome"></span>?</h2>
+      <p class="c-testo" id="c-testo">Lo togli dall'app e cancelli la sua sessione salvata su questo PC, quindi esci dall'account. L'account sul sito <b>non</b> viene toccato: potrai riaggiungerlo e rifare il login.</p>
+      <p class="c-testo piccolo" id="c-cartella"></p>
+      <div class="f-piede">
+        <span class="spazio"></span>
+        <button type="button" class="btn" id="c-annulla">Annulla</button>
+        <button type="button" class="btn rosso" id="c-ok">Elimina</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="l-luce" id="l-luce" hidden>
+    <img alt="">
+    <div class="l-luce-barra"><span class="l-luce-info"></span><button class="btn" data-luce="cartella">Mostra nella cartella</button><button class="btn" data-luce="apri">Apri</button><button class="btn nero" data-luce="chiudi">Chiudi</button></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="fx.js"></script>
+  <script src="app.js"></script>
+  <script src="live.js"></script>
+  <script src="galleria.js"></script>
+</body>
+</html>

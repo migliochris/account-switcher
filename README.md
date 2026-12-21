@@ -1,0 +1,70 @@
+# Account Switcher
+
+Più account di **ChatGPT / Codex** e **Claude** in un'app sola, ognuno sempre loggato: un clic e sei dentro con quello giusto.
+Funziona su **Windows** e **Linux**.
+
+> App non ufficiale, non affiliata a OpenAI né ad Anthropic. ChatGPT, Codex e Claude sono marchi dei rispettivi proprietari.
+
+## Scaricare e installare
+
+Vai su **[Releases](../../releases/latest)** e scarica il file per il tuo sistema:
+
+| Sistema | File | Come si installa |
+|---|---|---|
+| Windows | `Account-Switcher-Setup-x.y.z.exe` | Doppio clic. Se Windows dice «Windows ha protetto il PC»: **Ulteriori informazioni → Esegui comunque** (l'app non è firmata, è normale per i programmi piccoli). |
+| Linux (qualsiasi) | `Account-Switcher-x.y.z-x86_64.AppImage` | `chmod +x Account-Switcher-*.AppImage` e poi doppio clic (o avvialo dal terminale). |
+| Debian / Ubuntu / Mint | `Account-Switcher-x.y.z-amd64.deb` | `sudo apt install ./Account-Switcher-*.deb` |
+
+Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): quando una versione nuova è pronta te lo dice e si installa quando esci.
+
+## Cosa fa
+
+- **Account ChatGPT → Codex**: clicchi un account e Codex passa a quell'account (l'app desktop di Codex su Windows si riapre da sola già loggata). Le chat di Codex restano le stesse per tutti gli account.
+- **Account Claude**: ognuno si apre in una finestra sua con la sua sessione salvata.
+- **Utilizzo** di ogni account (5 ore e settimana), letto da Codex stesso: gratis, non consuma niente.
+- **Fine abbonamento**: conto alla rovescia sul bollino (`28D`, `5H`…). Gli account finiti, o che perdono il Plus, vanno da soli in «Account finiti».
+- **Campanella** con gli avvisi: limite ricaricato, Plus perso, abbonamento finito. Arrivano anche come notifiche del sistema.
+- **Live**: le chat di Codex in diretta, con titoli e categorie automatici, e il totale delle 5 ore di tutti gli account.
+- **Galleria**: tutte le immagini generate da Codex (tasto destro → Mostra nella cartella).
+- **Vista compatta**, schede da trascinare, icona vicino all'orologio, avvio col computer.
+
+## Cosa serve
+
+- Per gli account **Claude**: niente, si usa l'app così com'è.
+- Per gli account **ChatGPT / Codex** serve Codex:
+  - **Windows**: l'app **Codex** (Microsoft Store) oppure il comando `codex`;
+  - **Linux**: il comando `codex` → `npm install -g @openai/codex` (serve Node.js).
+
+  Su Linux un clic su un account cambia l'account del comando `codex` (chiudi prima i `codex` aperti nei terminali).
+
+## Privacy
+
+- Il login lo fai tu, una volta per account, nella pagina ufficiale del servizio. L'app **non legge, non copia e non invia** password, cookie o token: li tiene solo la sessione del browser integrato o Codex stesso.
+- Tutto resta sul tuo computer, nella cartella dati:
+  - Windows: `%APPDATA%\Account Switcher`
+  - Linux: `~/.config/Account Switcher`
+
+  (la apri anche cliccando il percorso in fondo alla finestra). Disinstallando l'app la cartella resta: cancellala a mano se vuoi togliere tutto.
+
+## Per chi usa agenti (Claude Code e simili)
+
+Nella cartella dati trovi `codex.ps1` (Windows) o `codex.sh` (Linux): si usano al posto del comando `codex` e scelgono da soli l'account con più utilizzo rimasto, passando al successivo se uno arriva al limite.
+
+```sh
+echo "il tuo prompt" | ~/.config/"Account Switcher"/codex.sh exec --skip-git-repo-check -
+```
+
+## Compilare dal codice
+
+```sh
+npm install
+npm start            # avvia l'app
+npm run dist:win     # installer Windows in dist/
+npm run dist:linux   # AppImage e .deb in dist/ (da Linux)
+```
+
+Per pubblicare una versione: aggiorna `version` in `package.json`, poi `git tag v1.0.1 && git push --tags`. GitHub Actions crea l'installer Windows e i pacchetti Linux e li mette nella Release.
+
+## Licenza
+
+MIT

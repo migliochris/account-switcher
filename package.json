@@ -1,0 +1,79 @@
+{
+  "name": "account-switcher",
+  "productName": "Account Switcher",
+  "version": "1.0.0",
+  "description": "Più account di ChatGPT/Codex e Claude, ognuno sempre loggato, a un clic",
+  "main": "main.js",
+  "private": true,
+  "license": "MIT",
+  "author": {
+    "name": "Account Switcher",
+    "email": "account-switcher@users.noreply.github.com"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.accountswitcher.app",
+    "productName": "Account Switcher",
+    "copyright": "MIT License",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "lib/**/*",
+      "src/**/*",
+      "fonts/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "assets/marchio.png",
+      "assets/loghi/**/*",
+      "codex.ps1",
+      "codex.sh",
+      "LICENSE"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Account-Switcher-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Account Switcher",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "synopsis": "Più account di ChatGPT/Codex e Claude a un clic",
+      "maintainer": "Account Switcher",
+      "artifactName": "Account-Switcher-${version}-${arch}.${ext}"
+    },
+    "deb": {
+      "depends": ["libnotify4", "libxtst6", "libnss3", "libappindicator3-1 | libayatana-appindicator3-1"]
+    }
+  }
+}
