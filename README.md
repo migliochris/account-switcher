@@ -15,7 +15,7 @@ Vai su **[Releases](../../releases/latest)** e scarica il file per il tuo sistem
 | Linux (qualsiasi) | `Account-Switcher-x.y.z-x86_64.AppImage` | `chmod +x Account-Switcher-*.AppImage` e poi doppio clic (o avvialo dal terminale). |
 | Debian / Ubuntu / Mint | `Account-Switcher-x.y.z-amd64.deb` | `sudo apt install ./Account-Switcher-*.deb` |
 
-Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): quando una versione nuova è pronta te lo dice e si installa quando esci.
+Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): l'app scarica la versione nuova e in alto compare il pulsante verde **Aggiorna** — un clic e si riavvia già aggiornata (gli account restano). In fondo alla finestra c'è la versione: cliccala per controllare subito.
 
 ## Cosa fa
 
@@ -63,7 +63,7 @@ npm run dist:win     # installer Windows in dist/
 npm run dist:linux   # AppImage e .deb in dist/ (da Linux)
 ```
 
-Per pubblicare una versione: aggiorna `version` in `package.json`, poi `git tag v1.0.1 && git push --tags`. GitHub Actions crea l'installer Windows e i pacchetti Linux e li mette nella Release.
+Per pubblicare una versione nuova: `npm run rilascio` (alza il numero di versione, crea il tag e lo carica). GitHub Actions crea l'installer Windows e i pacchetti Linux e li mette nella Release; chi ha l'app installata la riceve da solo e vede il pulsante **Aggiorna** in alto.
 
 ## Licenza
 

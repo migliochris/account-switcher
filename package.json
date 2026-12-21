@@ -14,7 +14,9 @@
     "start": "electron .",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux"
+    "dist:linux": "electron-builder --linux",
+    "rilascio": "npm version patch -m \"Versione %s\" && git push --follow-tags",
+    "rilascio:minor": "npm version minor -m \"Versione %s\" && git push --follow-tags"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
@@ -50,7 +52,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "assets/icon.ico",
@@ -65,7 +69,10 @@
       "deleteAppDataOnUninstall": false
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "icon": "assets/icon.png",
       "category": "Utility",
       "synopsis": "Più account di ChatGPT/Codex e Claude a un clic",
@@ -73,7 +80,12 @@
       "artifactName": "Account-Switcher-${version}-${arch}.${ext}"
     },
     "deb": {
-      "depends": ["libnotify4", "libxtst6", "libnss3", "libappindicator3-1 | libayatana-appindicator3-1"]
+      "depends": [
+        "libnotify4",
+        "libxtst6",
+        "libnss3",
+        "libappindicator3-1 | libayatana-appindicator3-1"
+      ]
     }
   }
 }

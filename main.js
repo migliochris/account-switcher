@@ -570,21 +570,33 @@ app.on('before-quit', () => { esci = true; });
 
 // ---------- aggiornamenti automatici (solo il programma installato, dalle Release di GitHub) ----------
 // electron-builder mette app-update.yml nel programma quando nel progetto è indicato dove pubblicare.
+// Stato mostrato nell'app: pulsante «Aggiorna» in alto e versione in fondo alla finestra.
 let aggiornatore = null, aggiornamentoPronto = null;
+const AGG = { versione: app.getVersion(), attivo: false, stato: 'fermo', nuova: null, pct: 0, controllato: 0 };
+const pushAgg = () => { if (win && !win.isDestroyed()) win.webContents.send('aggiornamento', AGG); };
 function controllaAggiornamenti() {
   if (!INSTALLATO || process.env.AS_SHOT || !fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) return;
   try { aggiornatore = require('electron-updater').autoUpdater; } catch { return; }
+  AGG.attivo = true;
   aggiornatore.autoDownload = true;
   aggiornatore.autoInstallOnAppQuit = true;
-  aggiornatore.on('error', () => { /* niente rete o niente release: si riprova più tardi */ });
+  aggiornatore.on('checking-for-update', () => { AGG.stato = 'controllo'; pushAgg(); });
+  aggiornatore.on('update-not-available', () => { AGG.stato = 'aggiornato'; AGG.controllato = Date.now(); pushAgg(); });
+  aggiornatore.on('update-available', (i) => { AGG.stato = 'scarico'; AGG.nuova = i.version; AGG.pct = 0; pushAgg(); });
+  aggiornatore.on('download-progress', (p) => { AGG.stato = 'scarico'; AGG.pct = Math.round(p.percent || 0); pushAgg(); });
+  aggiornatore.on('error', () => { AGG.stato = 'errore'; AGG.controllato = Date.now(); pushAgg(); /* niente rete o niente release: si riprova più tardi */ });
   aggiornatore.on('update-downloaded', (i) => {
-    aggiornamentoPronto = i.version; firmaVassoio = ''; aggiornaVassoio(leggi());
-    notifica('ok', `Aggiornamento ${i.version} pronto`, 'Si installa quando esci dallo switcher, oppure subito dal menu dell\'icona vicino all\'orologio.');
+    aggiornamentoPronto = i.version; AGG.stato = 'pronto'; AGG.nuova = i.version; AGG.pct = 100; pushAgg();
+    firmaVassoio = ''; aggiornaVassoio(leggi());
+    notifica('ok', `Aggiornamento ${i.version} pronto`, 'Premi «Aggiorna» in alto nella finestra: lo switcher si riavvia già aggiornato. Altrimenti si installa quando esci.');
   });
   const controlla = () => aggiornatore.checkForUpdates().catch(() => {});
-  setTimeout(controlla, 15000);
-  setInterval(controlla, 6 * 3600 * 1000);
+  setTimeout(controlla, 8000);
+  setInterval(controlla, 3 * 3600 * 1000);
 }
+ipcMain.handle('aggStato', () => AGG);
+ipcMain.handle('aggControlla', () => { if (aggiornatore && !['scarico', 'pronto'].includes(AGG.stato)) aggiornatore.checkForUpdates().catch(() => {}); return AGG; });
+ipcMain.handle('aggInstalla', () => { if (AGG.stato !== 'pronto' || !aggiornatore) return false; esci = true; setImmediate(() => aggiornatore.quitAndInstall(false, true)); return true; });
 
 app.on('second-instance', () => mostraFinestra());
 app.whenReady().then(() => {

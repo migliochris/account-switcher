@@ -14,6 +14,7 @@
   <header class="barra">
     <div class="marchio" title="Account Switcher"><img class="marchio-ico" src="../assets/marchio.png" alt="Account Switcher" draggable="false"></div>
     <div class="drag"></div>
+    <button class="agg" id="agg" hidden><i class="agg-anello"></i><span id="agg-testo">Aggiorna</span></button>
     <button class="tb tb-camp" id="campanella" title="Notifiche"><svg viewBox="0 0 24 24"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4.6 1.8 6.2 1.8 6.2H4.7s1.8-1.6 1.8-6.2"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="camp-n" id="camp-n" hidden></i></button>
     <button class="tb" data-win="min" title="Riduci"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
     <button class="tb" data-win="max" title="Ingrandisci"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5"/></svg></button>
@@ -61,7 +62,7 @@
       <div class="g-griglia" id="g-griglia"></div>
     </section>
 
-    <footer class="piede">Ogni account ha una sessione sua in <b id="piede-dati" title="Apri la cartella"></b> · l'app non vede né salva le tue password</footer>
+    <footer class="piede">Ogni account ha una sessione sua in <b id="piede-dati" title="Apri la cartella"></b> · l'app non vede né salva le tue password · <span class="versione" id="versione"></span></footer>
   </main>
 
   <!-- Un solo pannello alla volta: modulo account oppure conferma eliminazione. -->

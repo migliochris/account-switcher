@@ -917,3 +917,33 @@ setInterval(() => { if (document.body.classList.contains('pagina-live') && !docu
 setInterval(disegnaTotale, 15000);
 
 $('#piede-dati')?.addEventListener('click', () => window.api.cartella());
+
+
+// ---------- Aggiornamenti: pulsante in alto (scarica da solo, poi «Aggiorna» = riavvio già aggiornato) ----------
+let AGG = null;
+function disegnaAgg() {
+  if (!AGG) return;
+  const b = $('#agg'), v = $('#versione');
+  const mostra = AGG.stato === 'scarico' || AGG.stato === 'pronto';
+  b.hidden = !mostra;
+  b.classList.toggle('pronto', AGG.stato === 'pronto');
+  b.style.setProperty('--p', AGG.pct || 0);
+  $('#agg-testo').textContent = AGG.stato === 'pronto' ? `Aggiorna alla ${AGG.nuova}` : `Scarico la ${AGG.nuova} · ${AGG.pct || 0}%`;
+  b.title = AGG.stato === 'pronto' ? 'Riavvia lo switcher con la versione nuova (gli account restano)' : 'Sto scaricando la versione nuova';
+  if (!v) return;
+  if (!AGG.attivo) { v.textContent = `v${AGG.versione}`; v.title = 'Versione avviata dal codice: gli aggiornamenti automatici ci sono nel programma installato'; v.classList.remove('link'); return; }
+  const stato = { controllo: 'controllo…', aggiornato: 'aggiornata', errore: 'non riesco a controllare', scarico: `scarico la ${AGG.nuova}…`, pronto: `${AGG.nuova} pronta`, fermo: '' }[AGG.stato] || '';
+  v.textContent = `v${AGG.versione}${stato ? ` · ${stato}` : ''}`;
+  v.title = 'Clic: controlla se c\'è una versione nuova';
+  v.classList.add('link');
+}
+$('#agg').addEventListener('click', async (e) => {
+  if (AGG?.stato !== 'pronto') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  FX.scoppio(r.left + r.width / 2, r.top + r.height / 2, coloriScoppio('chatgpt'), .7);
+  $('#agg-testo').textContent = 'Riavvio…';
+  await window.api.aggInstalla();
+});
+$('#versione').addEventListener('click', async () => { if (!AGG?.attivo) return; AGG = await window.api.aggControlla(); disegnaAgg(); });
+window.api.suAggiornamento((s) => { const prima = AGG?.stato; AGG = s; disegnaAgg(); if (s.stato === 'pronto' && prima !== 'pronto') toast(`Versione ${s.nuova} pronta: premi «Aggiorna» in alto`); });
+window.api.aggStato().then((s) => { AGG = s; disegnaAgg(); });
