@@ -86,6 +86,19 @@
         "libnss3",
         "libappindicator3-1 | libayatana-appindicator3-1"
       ]
-    }
-  }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "migliochris",
+        "repo": "account-switcher",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/migliochris/account-switcher.git"
+  },
+  "homepage": "https://github.com/migliochris/account-switcher"
 }
