@@ -12,7 +12,7 @@ Vai su **[Releases](../../releases/latest)** e scarica il file per il tuo sistem
 | Sistema | File | Come si installa |
 |---|---|---|
 | Windows | `Account-Switcher-Setup-x.y.z.exe` | Doppio clic. Se Windows dice «Windows ha protetto il PC»: **Ulteriori informazioni → Esegui comunque** (l'app non è firmata, è normale per i programmi piccoli). |
-| Linux (qualsiasi) | `Account-Switcher-x.y.z-x86_64.AppImage` | `chmod +x Account-Switcher-*.AppImage` e poi doppio clic (o avvialo dal terminale). |
+| Linux (qualsiasi) | `Account-Switcher-x86_64.AppImage` | `chmod +x Account-Switcher-*.AppImage` e poi doppio clic (o avvialo dal terminale). |
 | Debian / Ubuntu / Mint | `Account-Switcher-x.y.z-amd64.deb` | `sudo apt install ./Account-Switcher-*.deb` |
 
 Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): l'app scarica la versione nuova e in alto compare il pulsante verde **Aggiorna** — un clic e si riavvia già aggiornata (gli account restano). In fondo alla finestra c'è la versione: cliccala per controllare subito.

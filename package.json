@@ -80,6 +80,9 @@
       "maintainer": "Account Switcher",
       "artifactName": "Account-Switcher-${version}-${arch}.${ext}"
     },
+    "appImage": {
+      "artifactName": "Account-Switcher-${arch}.${ext}"
+    },
     "deb": {
       "depends": [
         "libnotify4",

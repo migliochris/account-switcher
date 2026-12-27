@@ -614,7 +614,7 @@ function controllaAggiornamenti() {
 }
 ipcMain.handle('aggStato', () => AGG);
 ipcMain.handle('aggControlla', () => { if (aggiornatore && !['scarico', 'pronto'].includes(AGG.stato)) aggiornatore.checkForUpdates().catch(() => {}); return AGG; });
-ipcMain.handle('aggInstalla', () => { if (AGG.stato !== 'pronto' || !aggiornatore) return false; esci = true; setImmediate(() => aggiornatore.quitAndInstall(false, true)); return true; });
+ipcMain.handle('aggInstalla', () => { if (AGG.stato !== 'pronto' || !aggiornatore) return false; esci = true; setImmediate(() => { app.releaseSingleInstanceLock(); /* se no la versione nuova può partire prima che questa sia chiusa, e uscire subito */ aggiornatore.quitAndInstall(false, true); }); return true; });
 
 app.on('second-instance', () => mostraFinestra());
 app.whenReady().then(() => {
@@ -637,6 +637,7 @@ app.whenReady().then(() => {
   creaVassoio();
   try { TEAM.prepara(); } catch (e) { console.error('team:', e.message); }
   TEAM.giro();
+  if (PF.LINUX) PF.riparaCollegamenti();
   controllaAggiornamenti();
   // L'utilizzo dell'account principale si legge dai file di Codex: costa poco, ogni minuto.
   setInterval(() => { const u = codexLib.usoDaSessioni(codexLib.HOME_APP); if (JSON.stringify(u) !== JSON.stringify(usoCodexApp)) { usoCodexApp = u; push(); } }, 60000);
