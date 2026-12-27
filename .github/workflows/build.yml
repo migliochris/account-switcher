@@ -34,7 +34,9 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           npx electron-builder --linux AppImage --publish never
-          TEAM_APPIMAGE="$(ls "$PWD"/dist/*.AppImage)" node --test team/prove/app.test.js
+          export TEAM_APPIMAGE="$(ls "$PWD"/dist/*.AppImage)"
+          ELECTRON_RUN_AS_NODE=1 "$TEAM_APPIMAGE" team/agente.js mcp --no-sandbox < /dev/null > diretto.txt 2>&1 || echo "uscita $?" >> diretto.txt
+          node --test team/prove/app.test.js > prova.txt 2>&1 || { echo "::error::$(cat diretto.txt prova.txt | head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
       - name: Build e pubblicazione
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
