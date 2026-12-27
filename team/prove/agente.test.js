@@ -64,6 +64,26 @@ test('Astra avviata da Claude è la stessa AI; quella dell\'amico no', async (t)
   A.equal(await astra.fine({ stop_hook_active: false }), null); nega(await suo.pre('multi_edit', f), /OCCUPATO/); // Astra ha finito, Claude no
   await claude.fine({ stop_hook_active: false }); nega(await suo.pre('multi_edit', f), /rileggilo/); A.notEqual((await sua.pre('multi_edit', f)).permissionDecision, 'deny');
 });
+test('collegamento vecchio di Studio (run_code, senza elenco dei giochi)', async (t) => {
+  const { pc } = await banco(t), chris = pc('Chris')('sess-chris-0002'), zop = pc('Zop')('sess-zop-00002'), S = 'return "TEAM-GIOCO " .. string.format("%.0f", game.PlaceId)';
+  const corri = async (command, r) => { const p = await zop.pre('run_code', { studio_id: undefined, command }); return p.permissionDecision === 'deny' ? p : zop.post('run_code', { studio_id: undefined, command }, [{ type: 'text', text: r }]); };
+  const scrivi = '-- TEAM: SSS.Prova\ngame.SSS.Prova.Source = "x"';
+  await chris.studi(); await chris.team('prenota', { lavoro: 'danni', risorse: ['SSS.Prova'] });
+  A.match(await zop.team('prenota', { lavoro: 'scudo', risorse: ['SSS.Prova'] }), /TEAM-GIOCO/); // dice come farsi riconoscere
+  nega(await corri(scrivi, ''), /TEAM-GIOCO/); // gioco sconosciuto: fermo
+  A.match((await corri(S, '[RETURNED RESULTS] TEAM-GIOCO 777\n')).additionalContext, /Gioco di prova[\s\S]*Claude di Chris/);
+  nega(await corri(scrivi, ''), /OCCUPATO/); nega(await corri('game.SSS.Prova.Source = "x"', ''), /-- TEAM/); nega(await corri(scrivi.replace('SSS.Prova\n', 'nessuno\n'), ''), /prima riga/);
+  nega(await zop.pre('set_property', { studio_id: undefined, instancePath: 'game.SSS.Prova' }), /OCCUPATO/); nega(await zop.pre('delete_object', { studio_id: undefined, x: 1 }), /Percorso non riconosciuto/);
+  A.deepEqual(await zop.pre('run_code', { studio_id: undefined, command: 'print(game.SSS.Prova.Source)' }), {}); A.deepEqual(await zop.pre('get_console_output', { studio_id: undefined }), {});
+  await chris.post('multi_edit', { file_path: 'SSS.Prova' }, 'ok'); await chris.fine({ stop_hook_active: false });
+  nega(await corri(scrivi, ''), /rileggilo/); A.notEqual((await corri(scrivi, 'fatto')).permissionDecision, 'deny');
+  nega(await chris.pre('multi_edit', { file_path: 'SSS.Prova' }), /Claude di Zop/);
+  A.equal(await zop.fine({ stop_hook_active: false }), null); // messaggio dopo: il gioco è ancora noto, e a fine turno si libera di nuovo
+  A.match(await zop.team('prenota', { lavoro: 'altro', risorse: ['SSS.Prova'] }), /PRENOTATI/); nega(await chris.pre('multi_edit', { file_path: 'SSS.Prova' }), /Claude di Zop/);
+  await zop.fine({ stop_hook_active: false }); A.doesNotMatch((await chris.pre('multi_edit', { file_path: 'SSS.Prova' })).permissionDecisionReason || '', /OCCUPATO/);
+  // un gioco non condiviso resta libero
+  await corri(S, 'TEAM-GIOCO 999'); A.deepEqual(await zop.pre('run_code', { studio_id: undefined, command: 'game.SSS.Prova.Source = "x"' }), {});
+});
 const nega = (x, re) => { A.equal(x.permissionDecision, 'deny'); A.match(x.permissionDecisionReason, re); };
 
 test('il caso dei due amici, dall\'inizio alla fine', async (t) => {

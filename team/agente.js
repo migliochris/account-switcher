@@ -63,6 +63,14 @@ function imparaStudi(risposta) {
 // ---------- ganci ----------
 // Strumenti di Studio che modificano il gioco. Gli altri leggono, provano, oppure aggiungono solo cose nuove.
 const NON_CONTROLLABILI = new Set(['subagent']);
+// Il collegamento nuovo di Roblox ha execute_luau e dice quale gioco è (studio_id). Quello vecchio (studio-rust-mcp-server, usato
+// anche su Linux) ha run_code e non lo dice: lì il gioco si riconosce da questa riga, che l'AI esegue e il gancio legge nella risposta.
+const LUAU = { execute_luau: 'code', run_code: 'command' };
+const SONDA = 'return "TEAM-GIOCO " .. string.format("%.0f", game.PlaceId)';
+const SONDA_VALE = 30 * 60000;
+// Strumenti di altri collegamenti che dal nome modificano il gioco.
+const MODIFICA = /^(?:(?:mass|bulk|smart)_)?(?:set|edit|delete|remove|replace|rename|reparent|move|update|write|modify|patch)_/;
+const dove = (i) => [i.path, i.file_path, i.instancePath, i.instance_path, i.scriptPath, i.script_path, ...(Array.isArray(i.paths) ? i.paths : [])].filter((x) => typeof x === 'string').map(percorso).filter(Boolean);
 const idAgente = (tipo, s) => `${tipo === 'codex' ? 'cx' : 'cl'}-${String(s || '').replace(/[^\w-]/g, '').slice(-18)}`;
 const nomeTipo = (tipo, modello) => (tipo !== 'codex' ? 'Claude' : /astra/i.test(modello || '') ? 'Astra' : /sol/i.test(modello || '') ? 'Sol' : 'Codex');
 
@@ -77,48 +85,64 @@ async function gancio(tipo, e) {
   const nega = (t) => di({ permissionDecision: 'deny', permissionDecisionReason: `[Team] ${t}` });
   const aggiungi = (l) => { const t = l.filter(Boolean).join('\n\n'); return t ? di({ additionalContext: `[Team] ${t}` }) : null; };
   const giochi = { ...c.giochi, ...c.locali }; // condivisi con la squadra + file protetti solo su questo PC
-  const vivo = (x = {}) => scrivi(fSes, { ...(ses || {}), agente, t: Date.now(), ...x });
+  const vivo = (x = {}) => scrivi(fSes, { ...(ses || {}), finito: undefined, agente, t: Date.now(), ...x });
 
   // Strumenti Team: l'identità della sessione la mette il gancio, l'AI non deve saperla.
   if (serv === 'team') {
     if (evento !== 'PreToolUse') return null;
+    if (ses) vivo();
     const input = { ...(e.tool_input || {}), _agente: agente, _gioco: ses?.gioco || null };
     return di({ permissionDecision: 'allow', updatedInput: input });
   }
 
   if (evento === 'Stop') {
-    if (!ses || capo) return null; // le prenotazioni le libera Claude quando finisce lui
+    if (!ses || ses.finito || capo) return null; // le prenotazioni le libera Claude quando finisce lui
     let r; try { r = await server(c, { azione: 'fine', agente, ancora: !!e.stop_hook_active }); } catch { return null; } // senza rete la prenotazione scade da sola
-    if (!r.continua) { fs.rmSync(path.join(DIR, fSes), { force: true }); return null; }
+    if (!r.continua) { // si ricorda solo il gioco, così al messaggio dopo non va riconosciuto da capo
+      scrivi(fSes, { agente, gioco: ses.gioco, sonda: ses.sonda, t: Date.now(), finito: true });
+      try { for (const f of fs.readdirSync(path.join(DIR, 'sessioni'))) { const p = path.join(DIR, 'sessioni', f); if (Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.rmSync(p, { force: true }); } } catch { /* la prossima volta */ }
+      return null;
+    }
     const aperte = (r.aperte || []).filter((x) => !r.messaggi.some((m) => m.id === x.id)).map((x) => ({ ...x, tipo: 'richiesta' }));
     return { decision: 'block', reason: ['[Team] Prima di finire:', testoPosta([...r.messaggi, ...aperte]), r.attese?.length ? `Sei ancora in coda per ${r.attese.join(', ')}. Se quella parte ti serve ancora usa aspetta(risorsa) e completala; altrimenti dillo al tuo utente.` : '', 'Se non c\'è altro da fare, chiudi pure: le tue prenotazioni si liberano da sole.'].filter(Boolean).join('\n\n') };
   }
 
+  const presenta = async (l) => {
+    let altri = []; try { altri = (await server(c, { azione: 'ciao', agente, gioco: l.length === 1 ? l[0].gioco : null })).altri; } catch { /* lo dirà il blocco */ }
+    return aggiungi([`Su ${l.map((s) => `«${s.nome}»`).join(', ')} lavorano più persone, ognuna con la sua AI. Prima di modificare usa lo strumento Team "prenota" con una frase su cosa farai e TUTTI gli script/oggetti che toccherai. Nel codice Luau che modifica il gioco metti in prima riga "-- TEAM: Percorso.Uno, Percorso.Due".`, altri.length ? `Adesso stanno lavorando:\n${altri.map(riga).join('\n')}` : 'Adesso non c\'è nessun altro al lavoro.']);
+  };
   if (evento === 'PostToolUse' && strumento === 'list_roblox_studios') {
     const l = imparaStudi(e.tool_response).filter((s) => s.gioco && giochi[s.gioco]);
     if (!l.length) return null;
     vivo({ gioco: l.length === 1 ? l[0].gioco : ses?.gioco });
-    let altri = []; try { altri = (await server(c, { azione: 'ciao', agente, gioco: l.length === 1 ? l[0].gioco : null })).altri; } catch { /* lo dirà il blocco */ }
-    return aggiungi([`Su ${l.map((s) => `«${s.nome}»`).join(', ')} lavorano più persone, ognuna con la sua AI. Prima di modificare usa lo strumento Team "prenota" con una frase su cosa farai e TUTTI gli script/oggetti che toccherai. Nel codice di execute_luau che modifica il gioco metti in prima riga "-- TEAM: Percorso.Uno, Percorso.Due".`, altri.length ? `Adesso stanno lavorando:\n${altri.map(riga).join('\n')}` : 'Adesso non c\'è nessun altro al lavoro.']);
+    return presenta(l);
   }
 
   // Da qui: strumenti di Studio.
-  const input = e.tool_input || {}, studio = input.studio_id ? leggi('studio.json', {})[input.studio_id] : null;
-  const luau = strumento === 'execute_luau' && !/^(client|server)$/i.test(input.datamodel_type || '') ? analizza(input.code) : null;
-  const scrive = strumento === 'multi_edit' || !!luau?.scrive || NON_CONTROLLABILI.has(strumento);
-  if (!studio) return evento === 'PreToolUse' && scrive && Object.keys(giochi).length ? nega('Non so ancora di quale gioco si tratta: chiama prima list_roblox_studios, poi ripeti.') : null;
+  const input = e.tool_input || {}, vecchio = !input.studio_id;
+  if (vecchio && evento === 'PostToolUse' && LUAU[strumento]) {
+    const g = /TEAM-GIOCO (\d+)/.exec(testiDentro(e.tool_response).join('\n'))?.[1];
+    if (g) { vivo({ sonda: { gioco: g, t: Date.now() }, gioco: giochi[g] ? g : null }); return giochi[g] && ses?.gioco !== g ? presenta([{ gioco: g, nome: giochi[g] }]) : null; }
+  }
+  const sonda = ses?.sonda && Date.now() - ses.sonda.t < SONDA_VALE ? ses.sonda : null;
+  const studio = vecchio ? sonda : leggi('studio.json', {})[input.studio_id];
+  const luau = LUAU[strumento] && !/^(client|server)$/i.test(input.datamodel_type || '') ? analizza(input[LUAU[strumento]]) : null;
+  const altro = vecchio && !luau && strumento !== 'multi_edit' && MODIFICA.test(strumento);
+  const scrive = strumento === 'multi_edit' || altro || !!luau?.scrive || NON_CONTROLLABILI.has(strumento);
+  if (!studio) return evento === 'PreToolUse' && scrive && Object.keys(giochi).length ? nega(vecchio ? `Non so ancora di quale gioco si tratta. Esegui prima in Studio questa riga da sola, poi prenota e ripeti:\n${SONDA}` : 'Non so ancora di quale gioco si tratta: chiama prima list_roblox_studios, poi ripeti.') : null;
   const gioco = studio.gioco; if (!gioco || !giochi[gioco]) return null;
 
   let risorse = [];
   if (strumento === 'multi_edit') { const p = percorso(input.file_path); if (p) risorse = [{ p: p.p, ramo: false }]; }
+  else if (altro) risorse = dove(input).map((p) => ({ p: p.p, ramo: true }));
   else if (luau) risorse = luau.risorse;
 
   if (evento === 'PreToolUse') {
     if (!scrive) return null;
-    if (NON_CONTROLLABILI.has(strumento)) return nega('Questo strumento modifica il gioco senza dire cosa tocca, e qui lavorano più persone. Usa multi_edit o execute_luau.');
+    if (NON_CONTROLLABILI.has(strumento)) return nega('Questo strumento modifica il gioco senza dire cosa tocca, e qui lavorano più persone. Usa lo strumento che modifica gli script o quello che esegue codice Luau.');
     if (luau && !luau.intestazione) return nega('Questo codice sembra modificare il gioco, e qui lavorano più persone. Rimandalo con in prima riga gli script o gli oggetti che tocca, per esempio:\n-- TEAM: ServerScriptService.Server, StarterGui.Shop\nSe non lascia nessuna modifica nel gioco scrivi: -- TEAM: nessuno');
     if (luau?.script && !risorse.length) return nega('Il codice scrive dentro degli script: elencali tutti in prima riga, per esempio:\n-- TEAM: ServerScriptService.Server');
-    if (!risorse.length) return strumento === 'multi_edit' ? nega('Percorso dello script non riconosciuto.') : null;
+    if (!risorse.length) return strumento === 'multi_edit' || altro ? nega('Percorso non riconosciuto: usa lo strumento che esegue codice Luau, con in prima riga -- TEAM: e gli oggetti che tocchi.') : null;
     let r;
     try { r = await server(c, { azione: 'prenota', agente, gioco, risorse }); }
     catch (x) { return nega(`${x.message}, quindi non posso sapere se un'altra AI sta toccando la stessa parte. Riprova tra poco. Se continua, dillo al tuo utente: può mettere in pausa Team dalla pagina Team di Account Switcher.`); }
@@ -154,12 +178,12 @@ async function strumento(nome, a) {
   const c = config(); if (!attivo(c)) return 'Team è spento su questo PC: lavora normalmente.';
   const agente = a._agente, gioco = a._gioco;
   if (!agente) throw new Error('Il controllo automatico di Team non è attivo in questa sessione, quindi non posso proteggere le modifiche. Dillo al tuo utente: deve autorizzare i ganci (hooks) di Team e aprire una chat nuova.');
-  if (nome !== 'stato' && nome !== 'rispondi' && nome !== 'messaggio' && !gioco && !(nome === 'aspetta' && !a.risorsa)) throw new Error('Non so su quale gioco lavori: chiama prima list_roblox_studios di Roblox Studio.');
+  if (nome !== 'stato' && nome !== 'rispondi' && nome !== 'messaggio' && !gioco && !(nome === 'aspetta' && !a.risorsa)) throw new Error(`Non so su quale gioco lavori. Chiama prima list_roblox_studios di Roblox Studio; se non hai quello strumento, esegui in Studio questa riga da sola e poi riprova:\n${SONDA}`);
   const s = (d) => server(c, { agente, gioco, ...d }), con = (t, r) => [t, testoPosta(r.messaggi)].filter(Boolean).join('\n\n');
   if (nome === 'stato') { const r = await s({ azione: 'ciao' }); return con(`Tue prenotazioni: ${r.miei.map((b) => b.risorsa).join(', ') || 'nessuna'}\nAltre AI al lavoro:\n${r.altri.map(riga).join('\n') || 'nessuna'}`, r); }
   if (nome === 'prenota') {
     const r = await s({ azione: 'prenota', lavoro: a.lavoro, risorse: (a.risorse || []).map(uno) });
-    const f = path.join('sessioni', agente.id + '.json'); scrivi(f, { ...leggi(f, {}), agente, gioco, descritto: true, t: Date.now() });
+    const f = path.join('sessioni', agente.id + '.json'); scrivi(f, { ...leggi(f, {}), finito: undefined, agente, gioco, descritto: true, t: Date.now() });
     return con([r.presi.length ? `PRENOTATI per te: ${r.presi.join(', ')}` : '', r.rileggi.length ? `Da rileggere prima di modificare:\n${testoRileggi(r.rileggi)}` : '', r.occupati.length ? `${testoOccupati(r.occupati)}\n\n${COME}` : ''].filter(Boolean).join('\n\n'), r);
   }
   if (nome === 'aspetta') {
