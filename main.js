@@ -513,6 +513,23 @@ ipcMain.handle('codexScollega', (_e, id) => { CX.scollega(id); aggiornaUso(id); 
 ipcMain.handle('chiudi', (_e, id) => { const w = aperte.get(id); if (w && !w.isDestroyed()) w.close(); });
 ipcMain.handle('cartella', () => shell.openPath(DATI));
 
+// ---------- pagina Team (lib/team.js): due persone, le AI si prenotano gli script e si parlano ----------
+// AS_CASA = cartella dell'utente finta, per provare l'attivazione senza toccare le impostazioni vere di Claude e Codex.
+const TEAM = require('./lib/team').crea({
+  dati: DATI, sorgenti: path.join(ROOT, 'team'), home: process.env.AS_CASA || undefined, codex: codexLib,
+  avvisa: (titolo, testo) => notifica('team', titolo, testo),
+  cambiato: () => { if (win && !win.isDestroyed()) win.webContents.send('team', TEAM.stato()); },
+});
+ipcMain.handle('teamStato', () => TEAM.stato());
+ipcMain.handle('teamEntra', (_e, d) => TEAM.entra(d || {}));
+ipcMain.handle('teamEsci', () => TEAM.esci());
+ipcMain.handle('teamAttiva', () => TEAM.attiva());
+ipcMain.handle('teamPausa', (_e, p) => TEAM.pausa(!!p));
+ipcMain.handle('teamInvito', () => { const i = TEAM.invito(); if (!i) throw new Error('Non sei in una squadra'); clipboard.writeText(i); });
+ipcMain.handle('teamGioco', (_e, id, nome, si) => TEAM.gioco(id, nome, !!si));
+ipcMain.handle('teamSblocca', (_e, id) => TEAM.sblocca(id));
+ipcMain.on('teamVisibile', (_e, v) => TEAM.visibile(v));
+
 // ---------- icona vicino all'orologio ----------
 let vassoio = null, esci = false, avvisatoVassoio = false, firmaVassoio = '';
 const nascosto = process.argv.includes('--nascosto'); // avvio con Windows: solo l'icona
@@ -545,6 +562,7 @@ function aggiornaVassoio(l) {
     { type: 'separator' },
     { label: 'Live', click: () => mostraFinestra({ pagina: 'live' }) },
     { label: 'Galleria', click: () => mostraFinestra({ pagina: 'galleria' }) },
+    { label: 'Team', click: () => mostraFinestra({ pagina: 'team' }) },
     { type: 'separator' },
     { label: NOME_AVVIO, type: 'checkbox', checked: avvio, enabled: exeVero,
       click: (m) => { PF.impostaAvvio(app, m.checked, ARGS_AVVIO); firmaVassoio = ''; aggiornaVassoio(leggi()); } },
@@ -617,6 +635,8 @@ app.whenReady().then(() => {
   CX.accountApp().then((v) => { codexInApp = v; push(); });
   crea();
   creaVassoio();
+  try { TEAM.prepara(); } catch (e) { console.error('team:', e.message); }
+  TEAM.giro();
   controllaAggiornamenti();
   // L'utilizzo dell'account principale si legge dai file di Codex: costa poco, ogni minuto.
   setInterval(() => { const u = codexLib.usoDaSessioni(codexLib.HOME_APP); if (JSON.stringify(u) !== JSON.stringify(usoCodexApp)) { usoCodexApp = u; push(); } }, 60000);

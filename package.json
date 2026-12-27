@@ -40,6 +40,7 @@
       "lib/**/*",
       "src/**/*",
       "fonts/**/*",
+      "team/*.js",
       "assets/icon.png",
       "assets/icon.ico",
       "assets/marchio.png",

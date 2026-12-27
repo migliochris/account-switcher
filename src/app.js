@@ -7,7 +7,7 @@ let S = { account: [], servizi: {}, loghi: {}, aperti: [], chrome: false };
 let scelto = localStorage.getItem('servizio') || 'chatgpt';
 let modulo = null;
 let firma = '';
-const PAGINE = ['live', 'galleria']; // tessere che aprono una pagina invece di un elenco di account
+const PAGINE = ['live', 'galleria', 'team']; // tessere che aprono una pagina invece di un elenco di account
 const fineAbb = (a) => a.scadenza?.t || a.scadenzaManuale || null;
 const eFinito = (a) => { if (a.persoPlus) return true; const f = fineAbb(a); return !!f && f <= Date.now(); };
 const fineArch = (a) => (a.persoPlus && !(fineAbb(a) && fineAbb(a) <= a.persoPlus) ? a.persoPlus : fineAbb(a));
@@ -54,7 +54,7 @@ function toast(msg, err) {
   clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('show'), err ? 6000 : 3400);
 }
 const centro = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-const coloriScoppio = (id) => { if (id === 'galleria') return ['#1d1d1f', '#8e8e93', '#ffffff', '#c7c7cc', '#d97757']; if (id === 'live') return ['#d97757', '#1d1d1f', '#f4a786', '#8e8e93', '#ffffff']; const m = S.servizi[id]?.metallo || ['#1d1d1f', '#8e8e93', '#c7c7cc']; return S.servizi[id]?.sfondo ? [m[1], '#ffffff', '#fff1e8', m[2], m[0]] : [m[1], m[0], '#8e8e93', '#c7c7cc', '#d1d1d6']; };
+const coloriScoppio = (id) => { if (id === 'team') return ['#d97757', '#1d1d1f', '#34c759', '#ffffff', '#8e8e93']; if (id === 'galleria') return ['#1d1d1f', '#8e8e93', '#ffffff', '#c7c7cc', '#d97757']; if (id === 'live') return ['#d97757', '#1d1d1f', '#f4a786', '#8e8e93', '#ffffff']; const m = S.servizi[id]?.metallo || ['#1d1d1f', '#8e8e93', '#c7c7cc']; return S.servizi[id]?.sfondo ? [m[1], '#ffffff', '#fff1e8', m[2], m[0]] : [m[1], m[0], '#8e8e93', '#c7c7cc', '#d1d1d6']; };
 
 // Sfondo del servizio: un cerchio di colore che si allarga dalla tessera cliccata e copre tutta la finestra
 // (e si richiude verso la tessera quando torni a un servizio senza colore).
@@ -115,6 +115,14 @@ const LIVE_ICO = `<div class="live-ico"><svg viewBox="0 0 64 64">
   <g class="b1"><path d="M9 6h28a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7H21l-9 7v-7H9a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7z" fill="url(#lvA)"/><g class="lv-logo" data-logo="chatgpt" transform="translate(13 10.5) scale(.82)"></g></g>
   <g class="b2"><path d="M27 23h28a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7h-3v7l-9-7H27a7 7 0 0 1-7-7V30a7 7 0 0 1 7-7z" fill="url(#lvB)"/><g class="lv-logo" data-logo="claude" transform="translate(31 27.5) scale(.82)"></g></g>
 </svg></div>`;
+// Icona Team: due persone affiancate (una grafite, una terracotta) con il segno di spunta dell'accordo.
+const TEAM_ICO = `<svg class="team-ico" viewBox="0 0 64 64" aria-hidden="true">
+  <defs><linearGradient id="tmA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#48484a"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
+  <linearGradient id="tmB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4a786"/><stop offset=".55" stop-color="#d97757"/><stop offset="1" stop-color="#b9532f"/></linearGradient></defs>
+  <g class="p1"><circle cx="21" cy="19" r="10" fill="url(#tmA)"/><path d="M3 54c0-12 7.500-20 18-20s18 8 18 20z" fill="url(#tmA)"/></g>
+  <g class="p2"><circle cx="43" cy="19" r="10" fill="url(#tmB)"/><path d="M25 54c0-12 7.500-20 18-20s18 8 18 20z" fill="url(#tmB)"/></g>
+  <g class="p3"><circle cx="32" cy="50" r="10.500" fill="#fff"/><circle cx="32" cy="50" r="8" fill="#34c759"/><path d="M28.200 50.200l2.700 2.700 5-5.300" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>`;
 function riempiLogoLive(box) {
   for (const g of $$('.lv-logo', box)) {
     const L = S.loghi[g.dataset.logo]; if (!L) continue;
@@ -134,9 +142,11 @@ function disegnaServizi() {
         <span class="live-dots" aria-hidden="true"><i></i><i></i><i></i></span><b class="live-nuove" hidden></b></div>
       <div class="tile-nome"><b>Live</b><small>Claude ↔ Codex</small></div></button>`
       + `<button class="tile tile-gal" data-serv="galleria" role="tab"><div class="tile-carta" data-tilt="14"><div class="logo-box"><div class="logo-gira"><div class="logo-rot">${GAL_ICO}</div></div></div></div>
-      <div class="tile-nome"><b>Galleria</b><small>Immagini di Sol</small></div></button>` + '<i class="puntino"></i>';
+      <div class="tile-nome"><b>Galleria</b><small>Immagini di Sol</small></div></button>`
+      + `<button class="tile tile-team" data-serv="team" role="tab"><div class="tile-carta" data-tilt="14"><div class="logo-box"><div class="logo-gira"><div class="logo-rot">${TEAM_ICO}</div></div></div></div>
+      <div class="tile-nome"><b>Team</b><small>Lavora con un amico</small></div></button>` + '<i class="puntino"></i>';
     riempiLogoLive(box);
-    window.LIVE?.aggiornaTile();
+    window.LIVE?.aggiornaTile(); window.TEAM?.aggiornaTile();
   }
   box.classList.add('scelto');
   for (const t of $$('.tile', box)) {
@@ -176,7 +186,9 @@ async function scegli(id) {
 
 // ---------- elenco account ----------
 function disegnaElenco(forza) {
-  if (typeof LIVE === 'undefined' || typeof GAL === 'undefined') return; // live.js e galleria.js non ancora caricati
+  if (typeof LIVE === 'undefined' || typeof GAL === 'undefined' || typeof TEAM === 'undefined') return; // live.js, galleria.js e team.js non ancora caricati
+  if (scelto === 'team') { LIVE.nascondi(); GAL.nascondi(); TEAM.mostra(); return; }
+  TEAM.nascondi();
   if (scelto === 'live') { GAL.nascondi(); LIVE.mostra(); return; }
   if (scelto === 'galleria') { LIVE.nascondi(); GAL.mostra(); return; }
   LIVE.nascondi(); GAL.nascondi();

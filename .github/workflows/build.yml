@@ -5,6 +5,7 @@ name: Build
 on:
   push:
     tags: ['v*']
+    branches: ['feat/**'] # prova soltanto: non pubblica
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Prove di Team
+        shell: bash
+        run: node --test team/prove/*.test.js
+      - name: L'AppImage fa partire il controllo di Team
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          npx electron-builder --linux AppImage --publish never
+          TEAM_APPIMAGE="$(ls "$PWD"/dist/*.AppImage)" node --test team/prove/app.test.js
       - name: Build e pubblicazione
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

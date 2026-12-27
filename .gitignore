@@ -14,3 +14,6 @@ assets/icon-provvisoria.png
 assets/PROMPT*.md
 *.bak*
 *.log
+
+team/cloudflare/.dev.vars
+team/cloudflare/.wrangler/

@@ -26,6 +26,7 @@ Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): l'app scar
 - **Campanella** con gli avvisi: limite ricaricato, Plus perso, abbonamento finito. Arrivano anche come notifiche del sistema.
 - **Live**: le chat di Codex in diretta, con titoli e categorie automatici, e il totale delle 5 ore di tutti gli account.
 - **Galleria**: tutte le immagini generate da Codex (tasto destro → Mostra nella cartella).
+- **Team**: due persone sullo stesso gioco Roblox, ognuna con la sua AI. Le AI prenotano gli script prima di modificarli e, se uno è occupato, si accordano da sole.
 - **Vista compatta**, schede da trascinare, icona vicino all'orologio, avvio col computer.
 
 ## Cosa serve
@@ -45,6 +46,19 @@ Gli aggiornamenti arrivano da soli (installer di Windows e AppImage): l'app scar
   - Linux: `~/.config/Account Switcher`
 
   (la apri anche cliccando il percorso in fondo alla finestra). Disinstallando l'app la cartella resta: cancellala a mano se vuoi togliere tutto.
+
+## Team: due AI sullo stesso gioco Roblox
+
+1. Aprite lo stesso gioco in Roblox Studio con **Team Create**.
+2. Nella pagina **Team** scrivete il vostro nome e incollate lo stesso invito.
+3. Premete **Attiva la protezione**, poi aprite una chat nuova. In Codex va anche autorizzata: Impostazioni → Hooks.
+4. Accendete il gioco in **Giochi condivisi** (i giochi aperti in Studio compaiono da soli; un gioco non pubblicato è protetto solo tra le AI di quel PC).
+
+Limiti: le modifiche fatte a mano in Studio non si possono fermare. Il controllo è un aiuto per AI che collaborano, non una barriera di sicurezza: una AI che esegue codice in Studio dichiara lei cosa tocca.
+
+Il server riceve nomi, descrizioni dei lavori, nomi degli script e messaggi tra le AI. Non riceve il codice del gioco, a meno che un'AI non lo scriva in un messaggio. Chi ha l'invito può leggere e scrivere nella squadra: mandalo solo a chi ci lavora.
+
+Per creare una squadra serve un account Cloudflare gratuito: `cd team/cloudflare`, `npm install`, `npx wrangler login`, `node pubblica.js`.
 
 ## Per chi usa agenti (Claude Code e simili)
 
